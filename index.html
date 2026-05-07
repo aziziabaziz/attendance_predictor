@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>MLP Student Attendance Predictor</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    background:#d9f0ff;
+    margin:0;
+    padding:20px;
+}
+
+.container{
+    max-width:800px;
+    margin:auto;
+    background:white;
+    padding:25px;
+    border-radius:15px;
+    box-shadow:0px 0px 10px rgba(0,0,0,0.2);
+}
+
+h1{
+    text-align:center;
+    color:darkblue;
+}
+
+.slider-container{
+    margin-top:25px;
+}
+
+label{
+    font-weight:bold;
+    display:block;
+    margin-bottom:8px;
+}
+
+input[type=range]{
+    width:100%;
+}
+
+.value{
+    font-size:18px;
+    color:darkred;
+    font-weight:bold;
+}
+
+button{
+    margin-top:30px;
+    width:100%;
+    padding:15px;
+    font-size:18px;
+    font-weight:bold;
+    background:green;
+    color:white;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:darkgreen;
+}
+
+#output{
+    margin-top:30px;
+    background:#f4f4f4;
+    padding:20px;
+    border-radius:10px;
+    white-space:pre-line;
+    font-family:Courier New;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>
+MULTILAYER PERCEPTRON (MLP)<br>
+Student Attendance Prediction
+</h1>
+
+<!-- ====================================== -->
+<!-- STUDY HOURS -->
+<!-- ====================================== -->
+
+<div class="slider-container">
+
+<label>
+Study Hours:
+<span class="value" id="studyValue">5</span>
+</label>
+
+<input
+type="range"
+id="study"
+min="0"
+max="10"
+step="0.1"
+value="5"
+oninput="updateValues()"
+>
+
+</div>
+
+<!-- ====================================== -->
+<!-- SLEEP HOURS -->
+<!-- ====================================== -->
+
+<div class="slider-container">
+
+<label>
+Sleep Quality / Hours:
+<span class="value" id="sleepValue">5</span>
+</label>
+
+<input
+type="range"
+id="sleep"
+min="0"
+max="10"
+step="0.1"
+value="5"
+oninput="updateValues()"
+>
+
+</div>
+
+<!-- ====================================== -->
+<!-- MOTIVATION -->
+<!-- ====================================== -->
+
+<div class="slider-container">
+
+<label>
+Motivation Level:
+<span class="value" id="motivationValue">5</span>
+</label>
+
+<input
+type="range"
+id="motivation"
+min="0"
+max="10"
+step="0.1"
+value="5"
+oninput="updateValues()"
+>
+
+</div>
+
+<!-- ====================================== -->
+<!-- BUTTON -->
+<!-- ====================================== -->
+
+<button onclick="predictAttendance()">
+Predict Attendance
+</button>
+
+<!-- ====================================== -->
+<!-- OUTPUT -->
+<!-- ====================================== -->
+
+<div id="output">
+
+Prediction result will appear here.
+
+</div>
+
+</div>
+
+<script>
+
+// ==========================================================
+// DATASET
+// ==========================================================
+
+const dataset = [
+    [[2,5,3],0],
+    [[3,6,4],0],
+    [[5,7,8],1],
+    [[6,8,9],1],
+    [[1,4,2],0],
+    [[4,7,7],1],
+    [[2,6,3],0],
+    [[5,8,9],1],
+    [[3,5,4],0],
+    [[6,7,8],1]
+];
+
+// ==========================================================
+// NORMALIZE DATA
+// ==========================================================
+
+const normalizedData = dataset.map(data => {
+
+    return [
+        [
+            data[0][0] / 10,
+            data[0][1] / 10,
+            data[0][2] / 10
+        ],
+        data[1]
+    ];
+
+});
+
+// ==========================================================
+// RANDOM FUNCTION
+// ==========================================================
+
+function randomWeight(){
+
+    return Math.random() * 2 - 1;
+
+}
+
+// ==========================================================
+// INITIALIZE NETWORK
+// ==========================================================
+
+let weightsInputHidden = [];
+
+for(let i=0;i<3;i++){
+
+    let row = [];
+
+    for(let h=0;h<3;h++){
+
+        row.push(randomWeight());
+
+    }
+
+    weightsInputHidden.push(row);
+
+}
+
+let weightsHiddenOutput = [];
+
+for(let h=0;h<3;h++){
+
+    weightsHiddenOutput.push(randomWeight());
+
+}
+
+let biasHidden = [];
+
+for(let h=0;h<3;h++){
+
+    biasHidden.push(randomWeight());
+
+}
+
+let biasOutput = randomWeight();
+
+const learningRate = 0.5;
+const epochs = 9000;
+
+// ==========================================================
+// ACTIVATION FUNCTION
+// ==========================================================
+
+function sigmoid(x){
+
+    return 1 / (1 + Math.exp(-x));
+
+}
+
+function sigmoidDerivative(output){
+
+    return output * (1 - output);
+
+}
+
+// ==========================================================
+// TRAIN NETWORK
+// ==========================================================
+
+console.log("Training MLP Network...");
+
+for(let epoch=0; epoch<epochs; epoch++){
+
+    let totalError = 0;
+
+    for(let data of normalizedData){
+
+        const inputs = data[0];
+        const target = data[1];
+
+        // ======================================
+        // FORWARD PROPAGATION
+        // ======================================
+
+        let hiddenOutputs = [];
+
+        for(let h=0; h<3; h++){
+
+            let hiddenInput = 0;
+
+            for(let i=0; i<3; i++){
+
+                hiddenInput += (
+                    inputs[i] *
+                    weightsInputHidden[i][h]
+                );
+
+            }
+
+            hiddenInput += biasHidden[h];
+
+            hiddenOutputs.push(
+                sigmoid(hiddenInput)
+            );
+
+        }
+
+        // OUTPUT LAYER
+
+        let finalInput = 0;
+
+        for(let h=0; h<3; h++){
+
+            finalInput += (
+                hiddenOutputs[h] *
+                weightsHiddenOutput[h]
+            );
+
+        }
+
+        finalInput += biasOutput;
+
+        const predictedOutput = sigmoid(finalInput);
+
+        // ======================================
+        // ERROR
+        // ======================================
+
+        const error = target - predictedOutput;
+
+        totalError += error * error;
+
+        // ======================================
+        // BACKPROPAGATION
+        // ======================================
+
+        const outputGradient =
+            error *
+            sigmoidDerivative(predictedOutput);
+
+        // UPDATE HIDDEN-OUTPUT WEIGHTS
+
+        for(let h=0; h<3; h++){
+
+            weightsHiddenOutput[h] += (
+                learningRate *
+                outputGradient *
+                hiddenOutputs[h]
+            );
+
+        }
+
+        // UPDATE OUTPUT BIAS
+
+        biasOutput += learningRate * outputGradient;
+
+        // HIDDEN GRADIENTS
+
+        let hiddenGradients = [];
+
+        for(let h=0; h<3; h++){
+
+            const hiddenError =
+                outputGradient *
+                weightsHiddenOutput[h];
+
+            const hiddenGradient =
+                hiddenError *
+                sigmoidDerivative(hiddenOutputs[h]);
+
+            hiddenGradients.push(hiddenGradient);
+
+        }
+
+        // UPDATE INPUT-HIDDEN WEIGHTS
+
+        for(let i=0; i<3; i++){
+
+            for(let h=0; h<3; h++){
+
+                weightsInputHidden[i][h] += (
+                    learningRate *
+                    hiddenGradients[h] *
+                    inputs[i]
+                );
+
+            }
+
+        }
+
+        // UPDATE HIDDEN BIASES
+
+        for(let h=0; h<3; h++){
+
+            biasHidden[h] += (
+                learningRate *
+                hiddenGradients[h]
+            );
+
+        }
+
+    }
+
+    if(epoch % 1000 === 0){
+
+        console.log(
+            "Epoch:",
+            epoch,
+            "Error:",
+            totalError.toFixed(4)
+        );
+
+    }
+
+}
+
+console.log("Training Complete!");
+
+// ==========================================================
+// UPDATE SLIDER VALUES
+// ==========================================================
+
+function updateValues(){
+
+    document.getElementById("studyValue").innerText =
+        document.getElementById("study").value;
+
+    document.getElementById("sleepValue").innerText =
+        document.getElementById("sleep").value;
+
+    document.getElementById("motivationValue").innerText =
+        document.getElementById("motivation").value;
+
+}
+
+// ==========================================================
+// PREDICTION FUNCTION
+// ==========================================================
+
+function predictAttendance(){
+
+    const study =
+        parseFloat(document.getElementById("study").value);
+
+    const sleep =
+        parseFloat(document.getElementById("sleep").value);
+
+    const motivation =
+        parseFloat(document.getElementById("motivation").value);
+
+    // NORMALIZE
+
+    const inputs = [
+        study / 10,
+        sleep / 10,
+        motivation / 10
+    ];
+
+    // ======================================
+    // FORWARD PROPAGATION
+    // ======================================
+
+    let hiddenOutputs = [];
+
+    for(let h=0; h<3; h++){
+
+        let hiddenInput = 0;
+
+        for(let i=0; i<3; i++){
+
+            hiddenInput += (
+                inputs[i] *
+                weightsInputHidden[i][h]
+            );
+
+        }
+
+        hiddenInput += biasHidden[h];
+
+        hiddenOutputs.push(
+            sigmoid(hiddenInput)
+        );
+
+    }
+
+    // OUTPUT LAYER
+
+    let finalInput = 0;
+
+    for(let h=0; h<3; h++){
+
+        finalInput += (
+            hiddenOutputs[h] *
+            weightsHiddenOutput[h]
+        );
+
+    }
+
+    finalInput += biasOutput;
+
+    const prediction = sigmoid(finalInput);
+
+    // ======================================
+    // RESULT
+    // ======================================
+
+    const probability =
+        (prediction * 100).toFixed(2);
+
+    let resultText = "";
+
+    if(prediction >= 0.5){
+
+        resultText =
+            "Student WILL Attend Class";
+
+    }
+    else{
+
+        resultText =
+            "Student will NOT Attend Class";
+
+    }
+
+    document.getElementById("output").innerHTML =
+
+`
+====================================
+STUDENT ATTENDANCE PREDICTION
+====================================
+
+Study Hours      : ${study}
+Sleep Quality    : ${sleep}
+Motivation Level : ${motivation}
+
+Attendance Probability :
+${probability}%
+
+Prediction Result:
+${resultText}
+`;
+
+}
+
+</script>
+
+</body>
+</html>
